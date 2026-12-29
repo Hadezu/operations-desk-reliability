@@ -190,7 +190,7 @@ const Input = z.discriminatedUnion("action", [
       action: z.literal("document"),
       member: Member.shape.id,
       kind: z.enum(["notice", "welcome", "reminder"]),
-      language: z.enum(["de", "pl"]),
+      language: z.enum(["de", "pl", "en"]),
     })
     .strict(),
 ]);
@@ -326,23 +326,39 @@ export async function associationCommand(
             c.member === m.id && !s.allocations.some((a) => a.charge === c.id),
         );
         const total = unpaid.reduce((sum, c) => sum + c.cents, 0);
-        const labels =
-          input.language === "de"
-            ? {
-                notice: "Beitragsmitteilung",
-                welcome: "Willkommen",
-                reminder: "Zahlungserinnerung",
-                demo: "DEMO — kein steuerlicher Beleg. Keine E-Mail versendet.",
-                amount: "Offene Beiträge",
-              }
-            : {
-                notice: "Zawiadomienie o składce",
-                welcome: "Witamy",
-                reminder: "Przypomnienie o płatności",
-                demo: "DEMO — nie jest dokumentem księgowym. Nie wysłano e-maila.",
-                amount: "Otwarte składki",
-              };
-        const text = `${labels[input.kind]}\n${m.name}\n${m.email}\n${labels.amount}: ${(total / 100).toFixed(2)} EUR\n${unpaid.map((c) => `${c.id}: ${(c.cents / 100).toFixed(2)} EUR`).join("\n")}\n${labels.demo}`;
+        const labelsByLanguage = {
+          de: {
+            notice: "Beitragsmitteilung",
+            welcome: "Willkommen",
+            reminder: "Zahlungserinnerung",
+            demo: "DEMO — kein steuerlicher Beleg. Keine E-Mail versendet.",
+            amount: "Offene Beiträge",
+          },
+          pl: {
+            notice: "Zawiadomienie o składce",
+            welcome: "Witamy",
+            reminder: "Przypomnienie o płatności",
+            demo: "DEMO — nie jest dokumentem księgowym. Nie wysłano e-maila.",
+            amount: "Otwarte składki",
+          },
+          en: {
+            notice: "Dues notice",
+            welcome: "Welcome",
+            reminder: "Payment reminder",
+            demo: "DEMO — not an accounting document. No email was sent.",
+            amount: "Outstanding dues",
+          },
+        };
+        const labels = labelsByLanguage[input.language];
+        const region = { de: "de-DE", pl: "pl-PL", en: "en-GB" }[
+          input.language
+        ];
+        const money = new Intl.NumberFormat(region, {
+          style: "currency",
+          currency: "EUR",
+        });
+        const amount = (cents: number) => money.format(cents / 100);
+        const text = `${labels[input.kind]}\n${m.name}\n${m.email}\n${labels.amount}: ${amount(total)}\n${unpaid.map((c) => `${c.id}: ${amount(c.cents)}`).join("\n")}\n${labels.demo}`;
         s.documents.push({
           id: crypto.randomUUID(),
           kind: input.kind,

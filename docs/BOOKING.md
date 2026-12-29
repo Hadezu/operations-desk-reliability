@@ -1,16 +1,14 @@
 # Booking & Payment Reliability
 
-[Open the public test demo](https://operations-workflows-staging.vanya-matyushkin.workers.dev/booking/) · [Hosted verification and limits](STAGING-VERIFICATION.md)
+[Open the public test demo in English](https://operations-workflows-staging.vanya-matyushkin.workers.dev/booking/?lang=en) · [Open in Polish](https://operations-workflows-staging.vanya-matyushkin.workers.dev/booking/?lang=pl) · [Hosted verification and limits](STAGING-VERIFICATION.md)
 
-A runnable independent DE/PL demonstration of a resource reservation workflow. The catalog contains one synthetic touring bicycle, desk and meeting room per isolated organization. A visitor chooses a future interval, holds one resource, simulates payment, confirms, cancels and simulates refund. Start `/booking/` in the local application.
-
-![German desktop booking and simulated refund](images/booking-de-desktop.png)
+A runnable independent PL/EN demonstration of a resource reservation workflow. The catalog contains one synthetic touring bicycle, desk and meeting room per isolated organization. A visitor chooses a future interval, holds one resource, simulates payment, confirms, cancels and simulates refund. Open `/booking/?lang=en` or `/booking/?lang=pl` in the local application.
 
 [Polish mobile screenshot](images/booking-pl-mobile.png).
 
 ## Walkthrough
 
-1. Start a private demo and select German or Polish. The administration role can drive the payment simulator; the customer role can reserve and cancel its own bookings, the observer cannot write.
+1. Start a private demo in Polish or English. The administration role can drive the payment simulator; the customer role can reserve and cancel its own bookings, the observer cannot write.
 2. Reserve the bicycle for the default one-hour interval tomorrow. It is unavailable for competing reservations during the two-minute hold.
 3. Simulate success. Replay the last event and inspect that only one event exists. The reservation stays confirmed.
 4. Cancel the confirmed reservation: refund pending. Simulate the refund: refunded, resource available again.

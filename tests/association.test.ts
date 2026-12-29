@@ -227,10 +227,17 @@ describe("Association real PostgreSQL", () => {
       }),
     ).rejects.toMatchObject({ code: "ALLOCATION_CONFLICT" });
   });
-  it("documents are retained in both languages without mail and role/tenant violations fail", async () => {
+  it("documents retain their language and content without mail and role/tenant violations fail", async () => {
     const { actor } = await fixture();
     await seed(actor);
-    for (const language of ["de", "pl"])
+    await call(actor, {
+      action: "document",
+      member: "M001",
+      kind: "notice",
+      language: "de",
+    });
+    const historical = (await view(db, actor)).documents[0];
+    for (const language of ["en", "pl"])
       for (const kind of ["notice", "welcome", "reminder"])
         await call(actor, {
           action: "document",
@@ -238,7 +245,20 @@ describe("Association real PostgreSQL", () => {
           kind,
           language,
         });
-    expect((await view(db, actor)).documents).toHaveLength(6);
+    const documents = (await view(db, actor)).documents;
+    expect(documents).toHaveLength(7);
+    expect(documents[0]).toEqual(historical);
+    expect(historical.text).toContain("Beitragsmitteilung");
+    expect(
+      documents.find(
+        (document) => document.language === "en" && document.kind === "notice",
+      )?.text,
+    ).toContain("Dues notice");
+    expect(
+      documents.find(
+        (document) => document.language === "pl" && document.kind === "notice",
+      )?.text,
+    ).toContain("Zawiadomienie o składce");
     await expect(
       call(
         { ...actor, role: "OBSERVER" },
