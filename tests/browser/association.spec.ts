@@ -1,37 +1,37 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-for (const lang of ["de", "pl"] as const)
+for (const lang of ["en", "pl"] as const)
   test(`Association ${lang}: complete synthetic workflow and accessibility`, async ({
     page,
   }, info) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto("/association/");
-    await page.getByRole("combobox").first().selectOption(lang);
-    const de = lang === "de";
+    await page.goto("/association/?lang=" + lang);
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    const en = lang === "en";
     await page
-      .getByRole("button", { name: de ? "Demo starten" : "Uruchom demo" })
+      .getByRole("button", { name: en ? "Start demo" : "Uruchom demo" })
       .click();
     await expect(
       page.getByRole("button", {
-        name: de ? "Import prüfen" : "Sprawdź import",
+        name: en ? "Review import" : "Sprawdź import",
       }),
     ).toBeVisible();
     await page
-      .getByRole("button", { name: de ? "Beispiel laden" : "Wczytaj przykład" })
+      .getByRole("button", { name: en ? "Load sample" : "Wczytaj przykład" })
       .click();
     await page
-      .getByRole("button", { name: de ? "Import prüfen" : "Sprawdź import" })
+      .getByRole("button", { name: en ? "Review import" : "Sprawdź import" })
       .click();
     await expect(
-      page.getByText(de ? "Doppelte Identität" : "Powielona tożsamość", {
+      page.getByText(en ? "Duplicate identity" : "Powielona tożsamość", {
         exact: true,
       }),
     ).toBeVisible();
     for (const n of [2, 3, 4])
       await page
         .getByRole("checkbox", {
-          name: `${de ? "Auswählen" : "Wybierz"} ${n}`,
+          name: `${en ? "Select" : "Wybierz"} ${n}`,
           exact: true,
         })
         .check();
@@ -40,16 +40,16 @@ for (const lang of ["de", "pl"] as const)
       page.getByText("anna@example.invalid", { exact: true }),
     ).toBeVisible();
     await expect(page.getByRole("status")).toHaveText(
-      de ? "Vorgang gespeichert." : "Operacja zapisana.",
+      en ? "Changes saved." : "Operacja zapisana.",
     );
     await page
       .getByRole("button", {
-        name: de ? "02 Beiträge erstellen" : "02 Nalicz składki",
+        name: en ? "02 Create dues" : "02 Nalicz składki",
       })
       .click();
     await page
       .getByRole("button", {
-        name: de ? "Beiträge erstellen" : "Nalicz składki",
+        name: en ? "Create dues" : "Nalicz składki",
         exact: true,
       })
       .click();
@@ -59,21 +59,21 @@ for (const lang of ["de", "pl"] as const)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page
       .getByRole("button", {
-        name: de ? "03 Zahlungen abgleichen" : "03 Uzgodnij płatności",
+        name: en ? "03 Reconcile payments" : "03 Uzgodnij płatności",
       })
       .click();
     await page
-      .getByRole("button", { name: de ? "Beispiel laden" : "Wczytaj przykład" })
+      .getByRole("button", { name: en ? "Load sample" : "Wczytaj przykład" })
       .click();
     await page
       .getByRole("button", {
-        name: de ? "Bank-CSV importieren" : "Importuj bankowy CSV",
+        name: en ? "Import bank CSV" : "Importuj bankowy CSV",
       })
       .click();
     await expect(page.getByText("BANK004 ·")).toBeVisible();
     await page
       .getByRole("button", {
-        name: de ? "Sicher erneut abgleichen" : "Ponów bezpieczne uzgodnienie",
+        name: en ? "Run reconciliation again" : "Ponów bezpieczne uzgodnienie",
       })
       .click();
     await expect(
@@ -95,21 +95,22 @@ for (const lang of ["de", "pl"] as const)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page
       .getByRole("button", {
-        name: de ? "04 Dokumente & Verlauf" : "04 Dokumenty i historia",
+        name: en ? "04 Documents and history" : "04 Dokumenty i historia",
       })
       .click();
     await page
       .getByRole("button", {
-        name: de ? "Vorschau erstellen" : "Utwórz podgląd",
+        name: en ? "Create preview" : "Utwórz podgląd",
       })
       .click();
+    await expect(page.locator("pre").first()).toHaveAttribute("lang", lang);
     await expect(page.locator("pre").first()).toContainText(
-      de ? "Keine E-Mail versendet" : "Nie wysłano e-maila",
+      en ? "No email was sent" : "Nie wysłano e-maila",
     );
     await page.locator(".assoc-controls select").selectOption("OBSERVER");
     await expect(
       page.getByRole("button", {
-        name: de ? "Vorschau erstellen" : "Utwórz podgląd",
+        name: en ? "Create preview" : "Utwórz podgląd",
       }),
     ).toBeDisabled();
     expect(

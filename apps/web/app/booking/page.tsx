@@ -1,58 +1,59 @@
 "use client";
 import { demoError } from "../demo-errors";
 import { useEffect, useState } from "react";
+import { useWorkflowLanguage, workflowFormats } from "../workflow-language";
 import type { BookingState } from "../../../../packages/core/booking";
 import "../association/association.css";
 const words = {
-  de: {
-    title: "Ein Platz. Eine Zusage.",
+  en: {
+    title: "Bookings, payments and cancellations",
     intro:
-      "Ressourcen reservieren, Zahlungsereignisse prüfen und Unterbrechungen nachvollziehen.",
-    demo: "Zahlungs-SIMULATOR · synthetische Daten · keine Karten oder Banken",
-    start: "Demo starten",
-    catalog: "Ressourcen",
-    bike: "Tourenrad",
-    desk: "Arbeitsplatz",
-    room: "Besprechungsraum",
-    from: "Beginn",
-    to: "Ende",
-    hold: "Reservieren",
-    refresh: "Verfügbarkeit aktualisieren",
-    orders: "Reservierungen",
-    pay: "Zahlung erfolgreich simulieren",
-    fail: "Zahlung ablehnen simulieren",
-    refund: "Erstattung simulieren",
-    repeat: "Letztes Ereignis wiederholen",
-    cancel: "Stornieren",
-    queue: "Problemfälle",
-    audit: "Ereignisverlauf",
-    role: "Rolle",
-    manager: "Verwaltung / Simulator",
-    employee: "Kunde",
-    observer: "Nur lesen",
-    success: "Vorgang gespeichert.",
+      "Reserve a resource, simulate payment events and inspect how each change was handled.",
+    demo: "Payment simulator · synthetic data · no cards or banks",
+    start: "Start demo",
+    catalog: "Resources",
+    bike: "Touring bicycle",
+    desk: "Workstation",
+    room: "Meeting room",
+    from: "Start",
+    to: "End",
+    hold: "Reserve",
+    refresh: "Refresh availability",
+    orders: "Bookings",
+    pay: "Simulate successful payment",
+    fail: "Simulate rejected payment",
+    refund: "Simulate refund",
+    repeat: "Replay last event",
+    cancel: "Cancel",
+    queue: "Exceptions",
+    audit: "Event history",
+    role: "Role",
+    manager: "Administration / simulator",
+    employee: "Customer",
+    observer: "Read only",
+    success: "Changes saved.",
     error:
-      "Vorgang abgelehnt. Prüfen Sie Verfügbarkeit, Rolle und aktuellen Status.",
-    held: "Reserviert",
-    confirmed: "Bestätigt",
-    expired: "Abgelaufen",
-    failed: "Zahlung abgelehnt",
-    cancelled: "Storniert",
-    refund_pending: "Erstattung offen",
-    refunded: "Erstattet",
-    payment_review: "Zahlung prüfen",
-    expires: "Reservierung bis",
-    empty: "Keine Einträge.",
-    hint: "Wählen Sie ein Zeitfenster. Die Reservierung bleibt 2 Minuten bestehen. Der Simulator kann Ereignisse wiederholen oder eine Erstattung vor der Zahlung zustellen.",
-    language: "Sprache",
+      "Could not apply the change. Check availability, your role and the current status.",
+    held: "Held",
+    confirmed: "Confirmed",
+    expired: "Expired",
+    failed: "Payment rejected",
+    cancelled: "Cancelled",
+    refund_pending: "Refund pending",
+    refunded: "Refunded",
+    payment_review: "Review payment",
+    expires: "Held until",
+    empty: "No records yet.",
+    hint: "Choose a time slot. The hold lasts two minutes. The simulator can replay events or deliver a refund before a payment.",
+    language: "Language",
     details: "Details",
-    available: "Verfügbar",
-    unavailable: "Belegt",
-    applied: "Verarbeitet",
-    deferred: "Wartet auf Zahlung",
-    ignored: "Bereits berücksichtigt",
-    review: "Manuell prüfen",
-    succeeded: "Zahlung erfolgreich",
+    available: "Available",
+    unavailable: "Unavailable",
+    applied: "Processed",
+    deferred: "Waiting for payment",
+    ignored: "Already handled",
+    review: "Needs review",
+    succeeded: "Payment succeeded",
   },
   pl: {
     title: "Jedno miejsce. Jedna rezerwacja.",
@@ -120,15 +121,16 @@ function localInput(date: Date) {
     .slice(0, 16);
 }
 export default function BookingPage() {
-  const [lang, setLang] = useState<"de" | "pl">("de");
+  const { language: lang, chooseLanguage, ready } = useWorkflowLanguage();
   const t = words[lang];
   const [session, setSession] = useState<Session | null>(null);
   const [view, setView] = useState<View | null>(null);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState(false);
+  const [feedback, setFeedback] = useState<
+    { ok: true } | { ok: false; error: unknown } | null
+  >(null);
   const [last, setLast] = useState<object | null>(null);
   useEffect(() => {
     const start = new Date(Date.now() + 86400000);
@@ -136,9 +138,13 @@ export default function BookingPage() {
     setFrom(localInput(start));
     setTo(localInput(new Date(start.getTime() + 3600000)));
   }, []);
-  useEffect(() => {
-    document.documentElement.lang = lang;
-  }, [lang]);
+  const error = feedback?.ok === false;
+  const message = error
+    ? demoError(feedback.error, lang, t.error)
+    : feedback?.ok
+      ? t.success
+      : "";
+  const format = workflowFormats[lang];
   async function request(path: string, payload?: unknown, s = session) {
     const r = await fetch("/api/" + path, {
       method: payload ? "POST" : "GET",
@@ -158,13 +164,12 @@ export default function BookingPage() {
   }
   async function run(fn: () => Promise<void>) {
     setBusy(true);
-    setError(false);
+    setFeedback(null);
     try {
       await fn();
-      setMessage(t.success);
+      setFeedback({ ok: true });
     } catch (e) {
-      setMessage(demoError(e, lang, t.error));
-      setError(true);
+      setFeedback({ ok: false, error: e });
     } finally {
       setBusy(false);
     }
@@ -209,18 +214,25 @@ export default function BookingPage() {
     ["desk-01", t.desk, "▤"],
     ["room-01", t.room, "▦"],
   ];
+  if (!ready)
+    return (
+      <main className="association" aria-busy="true">
+        <p>Booking &amp; Payment Reliability</p>
+      </main>
+    );
   return (
-    <main className="association">
+    <main className="association" lang={lang}>
       <header className="assoc-top">
         <a href="/">◈ Operations Desk</a>
         <label>
           {t.language}
-          <select
-            value={lang}
-            onChange={(e) => setLang(e.target.value as "de" | "pl")}
-          >
-            <option value="de">Deutsch</option>
-            <option value="pl">Polski</option>
+          <select value={lang} onChange={(e) => chooseLanguage(e.target.value)}>
+            <option value="pl" lang="pl">
+              Polski
+            </option>
+            <option value="en" lang="en">
+              English
+            </option>
           </select>
         </label>
       </header>
@@ -344,12 +356,13 @@ export default function BookingPage() {
                 </h3>
                 <small>{b.id}</small>
                 <p>
-                  {new Date(b.start).toLocaleString(lang)} →{" "}
-                  {new Date(b.end).toLocaleString(lang)}
+                  {new Date(b.start).toLocaleString(format)} →{" "}
+                  {new Date(b.end).toLocaleString(format)}
                 </p>
                 {b.status === "HELD" && (
                   <p>
-                    {t.expires}: {new Date(b.expires).toLocaleTimeString(lang)}
+                    {t.expires}:{" "}
+                    {new Date(b.expires).toLocaleTimeString(format)}
                   </p>
                 )}
                 <div className="assoc-actions">
@@ -468,7 +481,7 @@ export default function BookingPage() {
                       : h.operation === "event"
                         ? t.demo
                         : t.refresh}{" "}
-                  · {new Date(h.created_at).toLocaleString(lang)}
+                  · {new Date(h.created_at).toLocaleString(format)}
                 </p>
               ))}
             </details>

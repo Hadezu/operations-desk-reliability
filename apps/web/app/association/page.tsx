@@ -1,6 +1,7 @@
 "use client";
 import { demoError } from "../demo-errors";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useWorkflowLanguage, workflowFormats } from "../workflow-language";
 import type { AssociationState } from "../../../../packages/core/association";
 import {
   memberSample,
@@ -8,77 +9,77 @@ import {
 } from "../../../../packages/contracts/association-fixtures";
 import "./association.css";
 const copy = {
-  de: {
-    title: "Mitglieder. Beiträge. Klarheit.",
+  en: {
+    title: "Membership dues and reconciliation",
     intro:
-      "Vom Mitgliederimport bis zum Zahlungsabgleich: ein nachvollziehbarer Ablauf für Vereine und Verbände.",
-    demo: "Synthetische Demo · keine Bankverbindung · kein E-Mail-Versand",
-    start: "Demo starten",
-    role: "Rolle",
-    manager: "Verwaltung",
-    observer: "Nur lesen",
-    members: "Mitglieder",
-    charges: "Beiträge",
-    payments: "Zahlungen",
-    history: "Verlauf",
+      "Review member imports, create dues and reconcile payments in one workflow for associations.",
+    demo: "Synthetic demo · no bank connection · no email delivery",
+    start: "Start demo",
+    role: "Role",
+    manager: "Administration",
+    observer: "Read only",
+    members: "Members",
+    charges: "Dues",
+    payments: "Payments",
+    history: "History",
     steps: [
-      "Mitglieder prüfen",
-      "Beiträge erstellen",
-      "Zahlungen abgleichen",
-      "Dokumente & Verlauf",
+      "Review members",
+      "Create dues",
+      "Reconcile payments",
+      "Documents and history",
     ],
-    sample: "Beispiel laden",
-    upload: "Synthetische CSV hochladen",
-    preview: "Import prüfen",
-    apply: "Auswahl importieren",
-    select: "Auswählen",
+    sample: "Load sample",
+    upload: "Upload synthetic CSV",
+    preview: "Review import",
+    apply: "Import selected rows",
+    select: "Select",
     name: "Name",
-    category: "Kategorie",
+    category: "Category",
     status: "Status",
-    valid: "Gültig",
-    invalid: "Ungültige Felder",
-    duplicate: "Doppelte Identität",
-    regular: "Regulär",
-    reduced: "Ermäßigt",
-    active: "Aktiv",
-    paused: "Pausiert",
-    left: "Beendet",
-    period: "Beitragsmonat",
-    create: "Beiträge erstellen",
-    bank: "Bank-CSV importieren",
-    reconcile: "Sicher erneut abgleichen",
-    open: "Offen",
-    paid: "Bezahlt",
-    amount: "Betrag",
-    queue: "Manuelle Klärung",
-    resolve: "Zuordnung bestätigen",
-    noMatch: "Kein passender offener Beitrag",
-    export: "Buchhaltungs-CSV",
-    report: "Abweichungsbericht",
-    documents: "Dokumentvorschau",
-    notice: "Beitragsmitteilung",
-    welcome: "Willkommensbrief",
-    reminder: "Zahlungserinnerung",
-    generate: "Vorschau erstellen",
-    success: "Vorgang gespeichert.",
+    valid: "Valid",
+    invalid: "Invalid fields",
+    duplicate: "Duplicate identity",
+    regular: "Regular",
+    reduced: "Reduced",
+    active: "Active",
+    paused: "Paused",
+    left: "Former member",
+    period: "Dues month",
+    create: "Create dues",
+    bank: "Import bank CSV",
+    reconcile: "Run reconciliation again",
+    open: "Open",
+    paid: "Paid",
+    amount: "Amount",
+    queue: "Needs review",
+    resolve: "Confirm match",
+    noMatch: "No matching unpaid dues",
+    export: "Accounting CSV",
+    report: "Discrepancy report",
+    documents: "Document preview",
+    notice: "Dues notice",
+    welcome: "Welcome letter",
+    reminder: "Payment reminder",
+    generate: "Create preview",
+    success: "Changes saved.",
     error:
-      "Vorgang abgelehnt. Prüfen Sie die Eingaben oder aktualisieren Sie die Vorschau.",
-    empty: "Noch keine Einträge.",
-    reference: "Referenz",
+      "Could not apply the change. Check the input or refresh the preview.",
+    empty: "No records yet.",
+    reference: "Reference",
     revision: "Revision",
-    action: "Aktion",
-    readOnly: "Lesemodus: Änderungen sind serverseitig gesperrt.",
-    hint: "Nur Demo-Namen und Adressen mit @example.invalid. Maximal 50 Zeilen; einfache CSV ohne Anführungszeichen.",
+    action: "Action",
+    readOnly: "Read-only access. The server blocks changes from this role.",
+    hint: "Use demo names and @example.invalid addresses. Upload a plain CSV without quotation marks, up to 50 rows.",
     back: "Operations Desk",
-    saved: "Gespeicherte Dokumente",
-    unmatched: "Nicht zugeordnet",
-    imported: "Importiert",
-    language: "Sprache",
-    guide: "Ihr 3-Minuten-Rundgang",
+    saved: "Saved documents",
+    unmatched: "Unmatched",
+    imported: "Imported",
+    language: "Language",
+    guide: "Three-minute walkthrough",
     explain:
-      "Laden Sie das Beispiel, prüfen Sie zwei Konflikte und importieren Sie die drei gültigen Mitglieder. Erstellen Sie Beiträge, importieren Sie Zahlungen und klären Sie offene Zuordnungen.",
-    choose: "Beitrag auswählen",
-    download: "Text herunterladen",
+      "Load the sample, inspect two conflicts and import three valid members. Create dues, import payments and resolve unmatched records.",
+    choose: "Select a charge",
+    download: "Download text",
   },
   pl: {
     title: "Członkowie. Składki. Porządek.",
@@ -176,7 +177,7 @@ function download(name: string, text: string, type = "text/plain") {
   URL.revokeObjectURL(url);
 }
 export default function Association() {
-  const [lang, setLang] = useState<"de" | "pl">("de");
+  const { language: lang, chooseLanguage, ready } = useWorkflowLanguage();
   const t = copy[lang];
   const [session, setSession] = useState<Session | null>(null);
   const [view, setView] = useState<View | null>(null);
@@ -186,18 +187,24 @@ export default function Association() {
   const [selection, setSelection] = useState<number[]>([]);
   const [period, setPeriod] = useState("2026-10");
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState(false);
+  const [feedback, setFeedback] = useState<
+    { ok: true } | { ok: false; error: unknown } | null
+  >(null);
   const [matches, setMatches] = useState<Record<string, string>>({});
   const [member, setMember] = useState("M001");
   const [kind, setKind] = useState("notice");
-  useEffect(() => {
-    document.documentElement.lang = lang;
-  }, [lang]);
+  const error = feedback?.ok === false;
+  const message = error
+    ? demoError(feedback.error, lang, t.error)
+    : feedback?.ok
+      ? t.success
+      : "";
+  const format = workflowFormats[lang];
   const money = (n: number) =>
-    new Intl.NumberFormat(lang, { style: "currency", currency: "EUR" }).format(
-      n / 100,
-    );
+    new Intl.NumberFormat(format, {
+      style: "currency",
+      currency: "EUR",
+    }).format(n / 100);
   async function request(path: string, payload?: unknown, s = session) {
     const r = await fetch("/api/" + path, {
       method: payload ? "POST" : "GET",
@@ -214,14 +221,12 @@ export default function Association() {
   }
   async function run(fn: () => Promise<void>) {
     setBusy(true);
-    setMessage("");
-    setError(false);
+    setFeedback(null);
     try {
       await fn();
-      setMessage(t.success);
+      setFeedback({ ok: true });
     } catch (e) {
-      setMessage(demoError(e, lang, t.error));
-      setError(true);
+      setFeedback({ ok: false, error: e });
     } finally {
       setBusy(false);
     }
@@ -258,18 +263,25 @@ export default function Association() {
     resolve: t.resolve,
     document: t.generate,
   };
+  if (!ready)
+    return (
+      <main className="association" aria-busy="true">
+        <p>Association Operations</p>
+      </main>
+    );
   return (
-    <main className="association">
+    <main className="association" lang={lang}>
       <header className="assoc-top">
         <a href="/">◈ {t.back}</a>
         <label>
           {t.language}{" "}
-          <select
-            value={lang}
-            onChange={(e) => setLang(e.target.value as "de" | "pl")}
-          >
-            <option value="de">Deutsch</option>
-            <option value="pl">Polski</option>
+          <select value={lang} onChange={(e) => chooseLanguage(e.target.value)}>
+            <option value="pl" lang="pl">
+              Polski
+            </option>
+            <option value="en" lang="en">
+              English
+            </option>
           </select>
         </label>
       </header>
@@ -364,8 +376,7 @@ export default function Association() {
                         const f = e.target.files?.[0];
                         if (f && f.size <= 10000) void f.text().then(setCsv);
                         else {
-                          setError(true);
-                          setMessage(t.error);
+                          setFeedback({ ok: false, error: null });
                         }
                       }}
                     />
@@ -582,8 +593,7 @@ export default function Association() {
                         const f = e.target.files?.[0];
                         if (f && f.size <= 10000) void f.text().then(setBank);
                         else {
-                          setError(true);
-                          setMessage(t.error);
+                          setFeedback({ ok: false, error: null });
                         }
                       }}
                     />
@@ -723,7 +733,9 @@ export default function Association() {
                 </div>
                 {view?.documents.at(-1) && (
                   <>
-                    <pre>{view.documents.at(-1)!.text}</pre>
+                    <pre lang={view.documents.at(-1)!.language}>
+                      {view.documents.at(-1)!.text}
+                    </pre>
                     <button
                       className="secondary"
                       onClick={() =>
@@ -741,7 +753,7 @@ export default function Association() {
                       {t[d.kind as "notice"]} · {d.member} ·{" "}
                       {d.language.toUpperCase()}
                     </summary>
-                    <pre>{d.text}</pre>
+                    <pre lang={d.language}>{d.text}</pre>
                   </details>
                 ))}
                 <h3>{t.history}</h3>
@@ -764,7 +776,9 @@ export default function Association() {
                         <tr key={h.revision}>
                           <td>{h.revision}</td>
                           <td>{actionNames[h.operation] ?? h.operation}</td>
-                          <td>{new Date(h.created_at).toLocaleString(lang)}</td>
+                          <td>
+                            {new Date(h.created_at).toLocaleString(format)}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

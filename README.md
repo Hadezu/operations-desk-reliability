@@ -4,11 +4,11 @@ A working business application for submitting requests, reviewing decisions and 
 
 ## New workflow modules — separate public test environment
 
-- **[Association Operations](docs/ASSOCIATION.md)** — German/Polish member import review, dues, payment reconciliation, document previews and preserved financial history. Start at `/association/` after local setup.
-- **[Booking & Payment Reliability](docs/BOOKING.md)** — German/Polish resource holds, concurrent booking protection, simulated payment events, cancellation/refund and recovery. Start at `/booking/`.
+- **[Association Operations](docs/ASSOCIATION.md)** — Polish/English member import review, dues, payment reconciliation, document previews and preserved financial history. Start at `/association/` after local setup.
+- **[Booking & Payment Reliability](docs/BOOKING.md)** — Polish/English resource holds, concurrent booking protection, simulated payment events, cancellation/refund and recovery. Start at `/booking/`.
 - **[Delivery & Recovery Evidence](docs/DELIVERY-RECOVERY.md)** — actual checks, source revision, isolated restore, failed migration and handover boundaries.
 
-[Try Association](https://operations-workflows-staging.vanya-matyushkin.workers.dev/association/) · [Try Booking](https://operations-workflows-staging.vanya-matyushkin.workers.dev/booking/) · [Hosted verification and limits](docs/STAGING-VERIFICATION.md)
+[Try Association in English](https://operations-workflows-staging.vanya-matyushkin.workers.dev/association/?lang=en) · [Try Booking in English](https://operations-workflows-staging.vanya-matyushkin.workers.dev/booking/?lang=en) · [Hosted verification and limits](docs/STAGING-VERIFICATION.md)
 
 Both modules share one application and a dedicated staging PostgreSQL database. The original public approvals service and its database are unchanged. Free hosting limits apply; this is a synthetic test environment, not a production deployment. No real email, bank, card or payment provider is connected.
 
