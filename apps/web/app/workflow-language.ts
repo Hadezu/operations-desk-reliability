@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 
 export type WorkflowLanguage = "pl" | "en";
 export const workflowFormats = { pl: "pl-PL", en: "en-GB" } as const;
@@ -36,7 +36,7 @@ export function useWorkflowLanguage() {
     return () => window.removeEventListener("popstate", sync);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!language) return;
     const root = document.documentElement;
     const previous = root.lang;

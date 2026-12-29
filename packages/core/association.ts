@@ -190,7 +190,7 @@ const Input = z.discriminatedUnion("action", [
       action: z.literal("document"),
       member: Member.shape.id,
       kind: z.enum(["notice", "welcome", "reminder"]),
-      language: z.enum(["de", "pl", "en"]),
+      language: z.enum(["pl", "en"]),
     })
     .strict(),
 ]);
@@ -327,13 +327,6 @@ export async function associationCommand(
         );
         const total = unpaid.reduce((sum, c) => sum + c.cents, 0);
         const labelsByLanguage = {
-          de: {
-            notice: "Beitragsmitteilung",
-            welcome: "Willkommen",
-            reminder: "Zahlungserinnerung",
-            demo: "DEMO — kein steuerlicher Beleg. Keine E-Mail versendet.",
-            amount: "Offene Beiträge",
-          },
           pl: {
             notice: "Zawiadomienie o składce",
             welcome: "Witamy",
@@ -350,7 +343,7 @@ export async function associationCommand(
           },
         };
         const labels = labelsByLanguage[input.language];
-        const region = { de: "de-DE", pl: "pl-PL", en: "en-GB" }[
+        const region = { pl: "pl-PL", en: "en-GB" }[
           input.language
         ];
         const money = new Intl.NumberFormat(region, {

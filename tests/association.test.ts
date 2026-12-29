@@ -230,13 +230,18 @@ describe("Association real PostgreSQL", () => {
   it("documents retain their language and content without mail and role/tenant violations fail", async () => {
     const { actor } = await fixture();
     await seed(actor);
-    await call(actor, {
-      action: "document",
-      member: "M001",
-      kind: "notice",
-      language: "de",
-    });
-    const historical = (await view(db, actor)).documents[0];
+    const historical = {
+      id: crypto.randomUUID(), kind: "notice", member: "M001", language: "de",
+      text: "Beitragsmitteilung\nDemo Anna\nDEMO — kein steuerlicher Beleg.",
+    };
+    // Import an already persisted historical record; new commands cannot create DE.
+    await owner.$executeRaw`INSERT INTO association_revisions(organization_id,revision,actor_id,operation,command_key,fingerprint,state,outcome)
+      SELECT organization_id,revision+1,actor_id,'historical-fixture',${crypto.randomUUID()},'fixture',
+        jsonb_set(state,'{documents}',${JSON.stringify([historical])}::jsonb),'{}'::jsonb
+      FROM association_revisions WHERE organization_id=${actor.organizationId}::uuid ORDER BY revision DESC LIMIT 1`;
+    const before = await view(db, actor);
+    await expect(call(actor, { action: "document", member: "M001", kind: "notice", language: "de" })).rejects.toThrow();
+    expect(await view(db, actor)).toEqual(before);
     for (const language of ["en", "pl"])
       for (const kind of ["notice", "welcome", "reminder"])
         await call(actor, {
